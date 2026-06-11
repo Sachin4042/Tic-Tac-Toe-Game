@@ -1,0 +1,541 @@
+#HTML File
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tic Tac Toe — AI Powered</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+
+  <div class="container">
+
+    <header class="header">
+      <h1>Tic Tac Toe</h1>
+      <p class="subtitle">You are <span class="x-color">X</span> — AI plays <span class="o-color">O</span></p>
+    </header>
+
+    <!-- Score board -->
+    <div class="scoreboard">
+      <div class="score-card">
+        <span class="score-val x-color" id="score-x">0</span>
+        <span class="score-lbl">You (X)</span>
+      </div>
+      <div class="score-card">
+        <span class="score-val" id="score-d">0</span>
+        <span class="score-lbl">Draws</span>
+      </div>
+      <div class="score-card">
+        <span class="score-val o-color" id="score-o">0</span>
+        <span class="score-lbl">AI (O)</span>
+      </div>
+    </div>
+
+    <!-- Difficulty selector -->
+    <div class="difficulty-row">
+      <button class="diff-btn active" data-level="easy"   onclick="setDifficulty('easy')">Easy</button>
+      <button class="diff-btn"        data-level="medium" onclick="setDifficulty('medium')">Medium</button>
+      <button class="diff-btn"        data-level="hard"   onclick="setDifficulty('hard')">Hard (Minimax)</button>
+    </div>
+
+    <!-- Status -->
+    <div class="status" id="status">Your turn!</div>
+    <div class="thinking" id="thinking">AI is thinking…</div>
+
+    <!-- Board -->
+    <div class="board" id="board">
+      <!-- 9 cells injected by JS -->
+    </div>
+
+    <!-- Log -->
+    <div class="log" id="log">Make your first move to start.</div>
+
+    <!-- New Game -->
+    <button class="btn-reset" onclick="resetGame()">New Game</button>
+
+  </div>
+
+  <script src="{{ url_for('static', filename='js/game.js') }}"></script>
+</body>
+</html>
+
+#CSS File
+/* ── Reset & base ───────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  background: #f0f2f5;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+}
+
+/* ── Container ──────────────────────────────────────────────────── */
+.container {
+  background: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.10);
+  padding: 2rem 2.5rem 2.5rem;
+  width: 100%;
+  max-width: 440px;
+  text-align: center;
+}
+
+/* ── Header ─────────────────────────────────────────────────────── */
+.header { margin-bottom: 1.5rem; }
+.header h1 { font-size: 28px; font-weight: 700; color: #1a1a2e; letter-spacing: -0.5px; }
+.subtitle   { font-size: 14px; color: #666; margin-top: 4px; }
+.x-color    { color: #185FA5; font-weight: 700; }
+.o-color    { color: #A32D2D; font-weight: 700; }
+
+/* ── Scoreboard ─────────────────────────────────────────────────── */
+.scoreboard {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 1.5rem;
+}
+.score-card {
+  background: #f5f7fa;
+  border-radius: 10px;
+  padding: 12px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.score-val  { font-size: 26px; font-weight: 700; color: #1a1a2e; }
+.score-lbl  { font-size: 12px; color: #888; }
+
+/* ── Difficulty ─────────────────────────────────────────────────── */
+.difficulty-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 1rem;
+}
+.diff-btn {
+  flex: 1;
+  padding: 8px 4px;
+  font-size: 13px;
+  border: 1.5px solid #d0d5dd;
+  background: #fff;
+  border-radius: 8px;
+  cursor: pointer;
+  color: #444;
+  font-weight: 500;
+  transition: all 0.15s;
+}
+.diff-btn:hover  { border-color: #185FA5; color: #185FA5; }
+.diff-btn.active { border-color: #185FA5; background: #e6f1fb; color: #185FA5; }
+
+/* ── Status & thinking ──────────────────────────────────────────── */
+.status {
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 6px;
+  min-height: 22px;
+}
+.thinking {
+  font-size: 13px;
+  color: #888;
+  margin-bottom: 8px;
+  min-height: 18px;
+  font-style: italic;
+  visibility: hidden;
+}
+.thinking.show { visibility: visible; }
+
+/* ── Board ──────────────────────────────────────────────────────── */
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 110px);
+  grid-template-rows: repeat(3, 110px);
+  gap: 8px;
+  margin: 0 auto 1.25rem;
+  width: fit-content;
+}
+
+.cell {
+  width: 110px;
+  height: 110px;
+  background: #f5f7fa;
+  border: 1.5px solid #e0e4ea;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 46px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+  user-select: none;
+}
+.cell:hover:not(.taken) {
+  background: #dce8f7;
+  transform: scale(1.04);
+}
+.cell.taken  { cursor: default; }
+.cell.x      { color: #185FA5; }
+.cell.o      { color: #A32D2D; }
+.cell.win    {
+  background: #d4f0d4;
+  border-color: #3B6D11;
+  animation: pop 0.25s ease;
+}
+
+@keyframes pop {
+  0%   { transform: scale(1); }
+  50%  { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+/* ── Log ────────────────────────────────────────────────────────── */
+.log {
+  font-size: 13px;
+  color: #666;
+  background: #f5f7fa;
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-height: 42px;
+  margin-bottom: 1rem;
+  line-height: 1.5;
+  font-style: italic;
+}
+
+/* ── Reset button ───────────────────────────────────────────────── */
+.btn-reset {
+  width: 100%;
+  padding: 11px;
+  font-size: 15px;
+  font-weight: 600;
+  border: none;
+  border-radius: 10px;
+  background: #185FA5;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.1s;
+}
+.btn-reset:hover  { background: #0C447C; }
+.btn-reset:active { transform: scale(0.98); }
+
+/* ── Responsive ─────────────────────────────────────────────────── */
+@media (max-width: 480px) {
+  .container { padding: 1.5rem 1rem 2rem; }
+  .board {
+    grid-template-columns: repeat(3, 90px);
+    grid-template-rows: repeat(3, 90px);
+  }
+  .cell { width: 90px; height: 90px; font-size: 38px; }
+}
+
+#JS File
+// ── State ────────────────────────────────────────────────────────────────────
+let board      = Array(9).fill("");
+let gameOver   = false;
+let difficulty = "easy";
+let scores     = { X: 0, O: 0, D: 0 };
+let aiLocked   = false;
+
+// ── DOM helpers ───────────────────────────────────────────────────────────────
+const $status   = document.getElementById("status");
+const $thinking = document.getElementById("thinking");
+const $log      = document.getElementById("log");
+const $board    = document.getElementById("board");
+
+function setStatus(txt)  { $status.textContent = txt; }
+function setLog(txt)     { $log.textContent = txt; }
+function showThinking(v) { $thinking.classList.toggle("show", v); }
+
+// ── Difficulty ────────────────────────────────────────────────────────────────
+function setDifficulty(level) {
+  difficulty = level;
+  document.querySelectorAll(".diff-btn").forEach(btn =>
+    btn.classList.toggle("active", btn.dataset.level === level)
+  );
+  resetGame();
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderBoard(winLine = []) {
+  $board.innerHTML = board.map((val, i) => {
+    const isWin  = winLine.includes(i) ? " win"   : "";
+    const marker = val === "X" ? "✕"  : val === "O" ? "○" : "";
+    const cls    = val ? ` ${val.toLowerCase()} taken` : "";
+    return `<div class="cell${cls}${isWin}" onclick="clickCell(${i})">${marker}</div>`;
+  }).join("");
+}
+
+function updateScores() {
+  document.getElementById("score-x").textContent = scores.X;
+  document.getElementById("score-o").textContent = scores.O;
+  document.getElementById("score-d").textContent = scores.D;
+}
+
+// ── Player click ──────────────────────────────────────────────────────────────
+async function clickCell(i) {
+  if (board[i] !== "" || gameOver || aiLocked) return;
+
+  board[i] = "X";
+  renderBoard();
+
+  // Check if player won
+  const check = await checkState();
+  if (check.winner) { endGame(check.winner.winner, check.winner.line); return; }
+  if (check.draw)   { endGame(null); return; }
+
+  setStatus("AI is thinking…");
+  showThinking(true);
+  aiLocked = true;
+
+  // Small delay so the UI updates before AI responds
+  await delay(350);
+  await requestAIMove();
+}
+
+// ── API: ask Flask for AI move ─────────────────────────────────────────────
+async function requestAIMove() {
+  try {
+    const res  = await fetch("/api/move", {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ board, difficulty })
+    });
+    const data = await res.json();
+
+    board = data.board;
+    renderBoard(data.winner?.line || []);
+
+    showThinking(false);
+    aiLocked = false;
+
+    if (data.winner) {
+      endGame(data.winner.winner, data.winner.line);
+    } else if (data.draw) {
+      endGame(null);
+    } else {
+      setStatus("Your turn!");
+      setLog(logMessage());
+    }
+  } catch (err) {
+    showThinking(false);
+    aiLocked = false;
+    setLog("⚠️ Could not reach server. Is Flask running?");
+    setStatus("Error — see log");
+    console.error(err);
+  }
+}
+
+// ── API: check board state ─────────────────────────────────────────────────
+async function checkState() {
+  const res  = await fetch("/api/check", {
+    method:  "POST",
+    headers: { "Content-Type": "application/json" },
+    body:    JSON.stringify({ board })
+  });
+  return res.json();
+}
+
+// ── End game ──────────────────────────────────────────────────────────────────
+function endGame(winner, line = []) {
+  gameOver = true;
+  renderBoard(line);
+  if (winner === "X") {
+    scores.X++;
+    setStatus("🎉 You win!");
+    setLog("Excellent! You beat the AI.");
+  } else if (winner === "O") {
+    scores.O++;
+    setStatus("AI wins!");
+    const msgs = {
+      easy:   "Easy AI got lucky this time.",
+      medium: "Medium AI outplayed you. Try Hard mode!",
+      hard:   "Minimax is unbeatable — try for a draw!"
+    };
+    setLog(msgs[difficulty] || "AI wins.");
+  } else {
+    scores.D++;
+    setStatus("It's a draw!");
+    setLog("Perfectly matched — well played.");
+  }
+  updateScores();
+}
+
+// ── Reset ─────────────────────────────────────────────────────────────────────
+function resetGame() {
+  board    = Array(9).fill("");
+  gameOver = false;
+  aiLocked = false;
+  showThinking(false);
+  setStatus("Your turn!");
+  const diffLabels = { easy: "Easy", medium: "Medium", hard: "Hard (Minimax)" };
+  setLog(`${diffLabels[difficulty]} mode — make your move!`);
+  renderBoard();
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function delay(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function logMessage() {
+  const tips = [
+    "Center and corners are the strongest positions.",
+    "Watch out — AI defends well on Medium/Hard!",
+    "Try to create two winning paths at once.",
+    "Corner openings give the most flexibility.",
+    "Force the AI into a defensive position!"
+  ];
+  return tips[Math.floor(Math.random() * tips.length)];
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+resetGame();
+
+#PYTHON File
+from flask import Flask, render_template, request, jsonify
+import random
+
+app = Flask(__name__)
+
+# ─── Win combinations ───────────────────────────────────────────────────────
+WINS = [
+    [0, 1, 2], [3, 4, 5], [6, 7, 8],  # rows
+    [0, 3, 6], [1, 4, 7], [2, 5, 8],  # cols
+    [0, 4, 8], [2, 4, 6]               # diagonals
+]
+
+
+def check_winner(board):
+    """Return winner ('X' or 'O') and winning line, or None."""
+    for line in WINS:
+        a, b, c = line
+        if board[a] and board[a] == board[b] == board[c]:
+            return {"winner": board[a], "line": line}
+    return None
+
+
+def is_draw(board):
+    return all(cell != "" for cell in board) and not check_winner(board)
+
+
+def empty_cells(board):
+    return [i for i, cell in enumerate(board) if cell == ""]
+
+
+# ─── Minimax (perfect AI) ────────────────────────────────────────────────────
+def minimax(board, is_maximizing):
+    result = check_winner(board)
+    if result:
+        return 10 if result["winner"] == "O" else -10
+    if is_draw(board):
+        return 0
+
+    if is_maximizing:
+        best = -100
+        for i in empty_cells(board):
+            board[i] = "O"
+            best = max(best, minimax(board, False))
+            board[i] = ""
+        return best
+    else:
+        best = 100
+        for i in empty_cells(board):
+            board[i] = "X"
+            best = min(best, minimax(board, True))
+            board[i] = ""
+        return best
+
+
+def best_move_minimax(board):
+    best_val = -100
+    move = -1
+    for i in empty_cells(board):
+        board[i] = "O"
+        val = minimax(board, False)
+        board[i] = ""
+        if val > best_val:
+            best_val = val
+            move = i
+    return move
+
+
+def medium_move(board):
+    """Block or win if possible, else center, else random."""
+    # Win
+    for line in WINS:
+        cells = [board[i] for i in line]
+        if cells.count("O") == 2 and "" in cells:
+            return line[cells.index("")]
+    # Block
+    for line in WINS:
+        cells = [board[i] for i in line]
+        if cells.count("X") == 2 and "" in cells:
+            return line[cells.index("")]
+    # Center
+    if board[4] == "":
+        return 4
+    return random.choice(empty_cells(board))
+
+
+def easy_move(board):
+    return random.choice(empty_cells(board))
+
+
+# ─── Routes ─────────────────────────────────────────────────────────────────
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/api/move", methods=["POST"])
+def make_move():
+    """
+    POST body: { board: [...9 cells], difficulty: 'easy'|'medium'|'hard' }
+    Returns:   { move: int, winner: {...}|null, draw: bool }
+    """
+    data = request.get_json()
+    board = data.get("board", [""] * 9)
+    difficulty = data.get("difficulty", "medium")
+
+    if not empty_cells(board):
+        return jsonify({"error": "No moves available"}), 400
+
+    # Pick move based on difficulty
+    if difficulty == "easy":
+        move = easy_move(board)
+    elif difficulty == "medium":
+        move = medium_move(board)
+    else:  # hard — minimax
+        move = best_move_minimax(board)
+
+    board[move] = "O"
+
+    winner = check_winner(board)
+    draw = is_draw(board)
+
+    return jsonify({
+        "move": move,
+        "winner": winner,
+        "draw": draw,
+        "board": board
+    })
+
+
+@app.route("/api/check", methods=["POST"])
+def check_state():
+    """Check board state without making a move."""
+    data = request.get_json()
+    board = data.get("board", [""] * 9)
+    winner = check_winner(board)
+    draw = is_draw(board)
+    return jsonify({"winner": winner, "draw": draw})
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
+
+
+
